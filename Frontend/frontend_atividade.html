@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TechForge • Upload Seguro com JWT</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --accent: #22d3ee;
+      --accent-2: #8b5cf6;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --border: #1f2937;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 10% -10%, rgba(139, 92, 246, .25), transparent 60%),
+                  radial-gradient(1000px 700px at 110% 10%, rgba(34, 211, 238, .2), transparent 60%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(17,24,39,.8), rgba(17,24,39,.6));
+      backdrop-filter: saturate(1.2) blur(8px);
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .logo {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      background: conic-gradient(from 90deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 0 4px rgba(34, 211, 238, .15), 0 8px 30px rgba(139,92,246,.25);
+    }
+    h1 { font-size: 20px; margin: 0; }
+    .subtitle { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+    main { padding: 28px 0 40px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 18px;
+    }
+    .card {
+      grid-column: span 6;
+      background: linear-gradient(180deg, rgba(17,24,39,.9), rgba(17,24,39,.75));
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 10px 40px rgba(0,0,0,.35);
+    }
+    .card.full { grid-column: span 12; }
+    @media (max-width: 900px) {
+      .card { grid-column: span 12; }
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    form {
+      display: grid;
+      gap: 12px;
+      margin-top: 6px;
+    }
+    label { font-size: 12px; color: var(--muted); }
+    input[type="text"], input[type="email"], input[type="password"], input[type="file"] {
+      width: 100%;
+      padding: 12px 12px;
+      background: #0b1020;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      outline: none;
+    }
+    input::file-selector-button {
+      margin-right: 10px;
+      border: 1px solid var(--border);
+      background: #0d1327;
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .row { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+    .actions { display: flex; gap: 10px; margin-top: 6px; }
+    button {
+      cursor: pointer;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, #0f172a, #0b1020);
+      color: var(--text);
+      transition: transform .05s ease, box-shadow .15s ease, border-color .2s ease;
+    }
+    button.primary {
+      background: linear-gradient(180deg, rgba(34,211,238,.25), rgba(34,211,238,.1));
+      border-color: rgba(34,211,238,.35);
+      box-shadow: 0 4px 18px rgba(34,211,238,.15);
+    }
+    button.accent {
+      background: linear-gradient(180deg, rgba(139,92,246,.25), rgba(139,92,246,.1));
+      border-color: rgba(139,92,246,.35);
+      box-shadow: 0 4px 18px rgba(139,92,246,.15);
+    }
+    button.danger {
+      background: linear-gradient(180deg, rgba(239,68,68,.25), rgba(239,68,68,.1));
+      border-color: rgba(239,68,68,.35);
+      box-shadow: 0 4px 18px rgba(239,68,68,.12);
+    }
+    button:hover { transform: translateY(-1px); }
+
+    .msg { margin-top: 8px; font-size: 13px; }
+    .msg.success { color: var(--success); }
+    .msg.error { color: var(--danger); }
+    .msg.warn { color: var(--warning); }
+
+    .statusbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin: 0 0 16px;
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+      background: linear-gradient(180deg, #0b1020, #0a0f1d);
+    }
+    .token-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 11px; color: var(--muted);
+      border: 1px dashed var(--border); border-radius: 8px; padding: 6px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+    }
+
+    footer { border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+    .helper { color: var(--muted); font-size: 12px; margin-top: 8px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <h1>TechForge • Upload Seguro</h1>
+        <div class="subtitle">Fluxo completo: Registro → Login (JWT) → Upload protegido → Logout</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="statusbar" id="statusbar">
+      <div id="statusText">Você está deslogado.</div>
+      <div class="token-chip" id="tokenChip" title="Token JWT armazenado (abreviado)">—</div>
+    </div>
+
+    <div class="grid">
+      <section class="card" id="cardLogin">
+        <h2>Entrar <span class="badge">/login</span></h2>
+        <form id="formLogin">
+          <div>
+            <label for="loginUsername">Usuário</label>
+            <input id="loginUsername" name="username" type="text" placeholder="seu_usuario" required>
+          </div>
+          <div>
+            <label for="loginPassword">Senha</label>
+            <input id="loginPassword" name="password" type="password" placeholder="••••••••" required>
+          </div>
+          <div class="actions">
+            <button type="submit" class="primary">Entrar</button>
+            <button type="button" id="btnFakeLogin" class="accent" title="Preencher com dados de teste">Auto-preencher</button>
+          </div>
+          <div class="msg" id="loginMsg"></div>
+        </form>
+      </section>
+
+      <section class="card" id="cardRegister">
+        <h2>Cadastrar <span class="badge">/register</span></h2>
+        <form id="formRegister">
+          <div class="row">
+            <div>
+              <label for="regUsername">Usuário</label>
+              <input id="regUsername" name="username" type="text" placeholder="novo_usuario" required>
+            </div>
+            <div>
+              <label for="regEmail">Email</label>
+              <input id="regEmail" name="email" type="email" placeholder="voce@email.com" required>
+            </div>
+          </div>
+          <div>
+            <label for="regPassword">Senha</label>
+            <input id="regPassword" name="password" type="password" placeholder="••••••••" required>
+          </div>
+          <div class="actions">
+            <button type="submit" class="accent">Criar conta</button>
+          </div>
+          <div class="msg" id="registerMsg"></div>
+        </form>
+      </section>
+
+      <section class="card full hidden" id="cardUpload">
+        <h2>Upload de Arquivos <span class="badge">/upload</span></h2>
+        <form id="formUpload">
+          <div>
+            <label for="files">Selecione imagens (JPG/PNG, até 10)</label>
+            <input id="files" name="meusArquivos" type="file" accept="image/jpeg,image/png" multiple>
+          </div>
+          <div class="actions">
+            <button type="submit" class="primary">Enviar</button>
+            <button type="button" id="btnLogout" class="danger">Sair</button>
+          </div>
+          <div class="msg" id="uploadMsg"></div>
+          <div class="helper">Dica: Abra o DevTools (F12) e acompanhe as abas Network e Application (Local Storage) para os prints.</div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container" id="howto">
+      <strong>Como validar (3 prints):</strong>
+      <ol>
+        <li>Sem login, tente enviar — deve aparecer erro na UI e 401/403 na Network.</li>
+        <li>Faça login — deve retornar 200 OK, token salvo no Local Storage, UI mostra Upload e botão Sair.</li>
+        <li>Com login, faça upload — deve retornar 200/201 e mostrar sucesso.</li>
+      </ol>
+    </div>
+  </footer>
+
+  <script>
+    // Config do backend
+    const API_BASE = 'http://localhost:3000';
+
+    // Helpers de token
+    const TOKEN_KEY = 'jwtToken';
+    const getToken = () => window.localStorage.getItem(TOKEN_KEY);
+    const setToken = (t) => window.localStorage.setItem(TOKEN_KEY, t);
+    const clearToken = () => window.localStorage.removeItem(TOKEN_KEY);
+
+    // Elementos
+    const cardLogin = document.getElementById('cardLogin');
+    const cardRegister = document.getElementById('cardRegister');
+    const cardUpload = document.getElementById('cardUpload');
+    const tokenChip = document.getElementById('tokenChip');
+    const statusText = document.getElementById('statusText');
+
+    const formLogin = document.getElementById('formLogin');
+    const formRegister = document.getElementById('formRegister');
+    const formUpload = document.getElementById('formUpload');
+
+    const loginMsg = document.getElementById('loginMsg');
+    const registerMsg = document.getElementById('registerMsg');
+    const uploadMsg = document.getElementById('uploadMsg');
+
+    const btnLogout = document.getElementById('btnLogout');
+    const btnFakeLogin = document.getElementById('btnFakeLogin');
+
+    function abreviarToken(t) {
+      if (!t) return '—';
+      return t.length > 24 ? t.slice(0, 12) + '…' + t.slice(-8) : t;
+    }
+
+    function setMsg(el, text, kind) {
+      el.textContent = text || '';
+      el.classList.remove('success', 'error', 'warn');
+      if (kind) el.classList.add(kind);
+    }
+
+    function atualizarUI() {
+      const token = getToken();
+      const logado = Boolean(token);
+
+      cardLogin.classList.toggle('hidden', logado);
+      cardRegister.classList.toggle('hidden', logado);
+      cardUpload.classList.toggle('hidden', !logado);
+
+      tokenChip.textContent = abreviarToken(token);
+      statusText.textContent = logado ? 'Você está logado.' : 'Você está deslogado.';
+    }
+
+    // Registro
+    formRegister.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setMsg(registerMsg, 'Cadastrando…');
+
+      const username = document.getElementById('regUsername').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const password = document.getElementById('regPassword').value;
+
+      try {
+        const resp = await fetch(`${API_BASE}/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, email, password })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          setMsg(registerMsg, data.message || `Erro ${resp.status}`, 'error');
+          return;
+        }
+        setMsg(registerMsg, data.message || 'Usuário cadastrado com sucesso.', 'success');
+      } catch (err) {
+        setMsg(registerMsg, 'Falha na requisição. Verifique o console.', 'error');
+        console.error('Erro no cadastro:', err);
+      }
+    });
+
+    // Login
+    formLogin.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setMsg(loginMsg, 'Entrando…');
+
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value;
+
+      try {
+        const resp = await fetch(`${API_BASE}/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          setMsg(loginMsg, data.message || `Erro ${resp.status}`, 'error');
+          return;
+        }
+        if (data && data.token) {
+          setToken(data.token);
+          setMsg(loginMsg, 'Login efetuado com sucesso!', 'success');
+          atualizarUI();
+        } else {
+          setMsg(loginMsg, 'Resposta sem token.', 'warn');
+        }
+      } catch (err) {
+        setMsg(loginMsg, 'Falha na requisição. Verifique o console.', 'error');
+        console.error('Erro no login:', err);
+      }
+    });
+
+    // Upload protegido
+    formUpload.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const token = getToken();
+      if (!token) {
+        alert('Você precisa estar logado para enviar arquivos.');
+        setMsg(uploadMsg, 'Faça login para continuar.', 'warn');
+        atualizarUI();
+        return;
+      }
+
+      const input = document.getElementById('files');
+      const files = input.files;
+      if (!files || files.length === 0) {
+        setMsg(uploadMsg, 'Selecione ao menos um arquivo.', 'warn');
+        return;
+      }
+
+      const fd = new FormData();
+      for (const f of files) {
+        fd.append('meusArquivos', f);
+      }
+
+      setMsg(uploadMsg, 'Enviando…');
+      try {
+        const resp = await fetch(`${API_BASE}/upload`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` },
+          body: fd
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          // 401/403 devem aparecer aqui quando sem/erro no token
+          setMsg(uploadMsg, data.message || `Erro ${resp.status}`, 'error');
+          return;
+        }
+        setMsg(uploadMsg, data.message || 'Upload concluído com sucesso!', 'success');
+      } catch (err) {
+        setMsg(uploadMsg, 'Falha na requisição. Verifique o console.', 'error');
+        console.error('Erro no upload:', err);
+      }
+    });
+
+    // Logout
+    btnLogout.addEventListener('click', () => {
+      clearToken();
+      setMsg(uploadMsg, 'Você saiu da sessão.', 'warn');
+      atualizarUI();
+    });
+
+    // Auto-preencher (opcional para facilitar teste)
+    btnFakeLogin.addEventListener('click', () => {
+      const u = document.getElementById('regUsername');
+      const e = document.getElementById('regEmail');
+      const p = document.getElementById('regPassword');
+      if (u && e && p && !u.value && !e.value && !p.value) {
+        const num = Math.floor(Math.random() * 1e6);
+        u.value = `user${num}`;
+        e.value = `user${num}@exemplo.com`;
+        p.value = '12345678';
+        setMsg(registerMsg, 'Dados de exemplo preenchidos. Clique em Criar conta e depois faça login.', 'warn');
+      } else {
+        document.getElementById('loginUsername').value ||= 'user_demo';
+        document.getElementById('loginPassword').value ||= '12345678';
+      }
+    });
+
+    // Inicialização
+    document.addEventListener('DOMContentLoaded', atualizarUI);
+  </script>
+</body>
+</html>
